@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Node.js
+node_modules/
+dist/
+.next/
+
+# Sensitive credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Temporary files
+.DS_Store
+Thumbs.db

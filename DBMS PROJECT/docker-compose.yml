@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: vehix_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: vehixrootpassword
+      MYSQL_DATABASE: vehix
+      MYSQL_USER: vehix
+      MYSQL_PASSWORD: vehixpassword
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./vehix/backend/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "vehix", "-pvehixpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vehix-network
+
+  backend:
+    build:
+      context: ./vehix/backend
+      dockerfile: Dockerfile
+    container_name: vehix_backend
+    restart: always
+    environment:
+      FLASK_ENV: production
+      USE_SQLITE: "false"
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: vehix
+      DB_PASSWORD: vehixpassword
+      DB_NAME: vehix
+      SECRET_KEY: vehix_production_secret_key_change_in_prod_7788
+      JWT_SECRET_KEY: vehix_jwt_production_secret_key_change_in_prod_9900
+      FRONTEND_URL: http://localhost
+    ports:
+      - "5000:5000"
+    volumes:
+      - backend_uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - vehix-network
+
+  frontend:
+    build:
+      context: ./vehix/frontend
+      dockerfile: Dockerfile
+    container_name: vehix_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - vehix-network
+
+volumes:
+  mysql_data:
+  backend_uploads:
+
+networks:
+  vehix-network:
+    driver: bridge
+
